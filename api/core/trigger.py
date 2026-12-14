@@ -11,15 +11,16 @@ FireFn = Callable[[str, dict, str], str | Awaitable[str]]
 
 class BaseTrigger(ABC):
     NAME: str = "base"
+    index: int = 0
 
     def __init__(self, fire: FireFn):
         self.fire = fire
 
     @abstractmethod
-    def setup(self, scenario_key: str, cfg: dict) -> None:
+    def setup(self, scenario_key: str, cfg: dict) -> None | Awaitable[None]:
         """Wire up the trigger for one scenario (subscribe, schedule, etc.)."""
         ...
 
-    def teardown(self) -> None:
+    def teardown(self) -> None | Awaitable[None]:
         """Optional: undo setup (unschedule, unsubscribe)."""
         return None

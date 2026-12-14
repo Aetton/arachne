@@ -9,6 +9,7 @@ Arachne rather than a second hidden cron mechanism.
 """
 from __future__ import annotations
 
+import logging
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.cron import CronTrigger
 
@@ -36,6 +37,13 @@ def start_scheduler():
     start_reaper()
 
 
+def stop_scheduler():
+    global _scheduler
+    if _scheduler and _scheduler.running:
+        _scheduler.shutdown(wait=False)
+    _scheduler = None
+
+
 @register_trigger
 class ScheduleTrigger(BaseTrigger):
     NAME = "schedule"
@@ -43,16 +51,28 @@ class ScheduleTrigger(BaseTrigger):
     def setup(self, scenario_key: str, cfg: dict) -> None:
         cron = cfg.get("cron")
         if not cron:
-            return
+            raise ValueError("schedule requires cron")
         params = cfg.get("params", {})
+        if not isinstance(params, dict):
+            raise ValueError("schedule params must be a mapping")
         trigger = CronTrigger.from_crontab(cron)
 
         async def _job():
             await self.fire(scenario_key, params, source="schedule")
 
-        get_scheduler().add_job(
+        self.job_id = f"sched:{scenario_key}:{self.index}"
+        job = get_scheduler().add_job(
             _job,
             trigger=trigger,
-            id=f"sched:{scenario_key}",
+            id=self.job_id,
             replace_existing=True,
         )
+        logging.getLogger(__name__).info(
+            "Registered %s cron=%s timezone=%s next=%s", self.job_id, cron,
+            trigger.timezone, getattr(job, "next_run_time", None),
+        )
+
+    def teardown(self):
+        scheduler = get_scheduler()
+        if scheduler.get_job(self.job_id):
+            scheduler.remove_job(self.job_id)

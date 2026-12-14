@@ -17,7 +17,9 @@ import config_loader
 import scenario_store
 import managed_machines
 
-from core.registry import load_plugins, all_triggers
+from core.registry import load_plugins
+from trigger_manager import TriggerManager
+import logging
 from integrations.brood_credentials import golden_credentials_ref
 from core import orchestrator, wire_codec
 from core.thread_client import cancel_step
@@ -73,7 +75,7 @@ def _reconcile_orphaned_runs() -> int:
 
 
 def init():
-    """Load plugins, reconcile stale runs and wire declarative triggers."""
+    """Load plugins, reconcile stale runs before wiring triggers."""
     global _initialized
     if _initialized:
         return
@@ -83,27 +85,27 @@ def init():
 
     apply_bound_credentials()
     load_plugins("plugins")
-    _wire_triggers()
     _initialized = True
-
-
-def _wire_triggers():
-    for key, scn in config_loader.all_scenarios().items():
-        for tcfg in scn.get("triggers", []) or []:
-            ttype = tcfg.get("type")
-            if not ttype or ttype == "manual":
-                continue
-            trig_cls = all_triggers().get(ttype)
-            if not trig_cls:
-                print(f"[run_engine] unknown trigger '{ttype}' on scenario '{key}'")
-                continue
-            trig_cls(fire_trigger).setup(key, tcfg)
 
 
 async def fire_trigger(scenario_key: str, params: dict, source: str) -> str:
     # Only the engine supplies identity. Never trust hidden fields from YAML.
     clean = {k: v for k, v in params.items() if not k.startswith("__")}
     return await fire_async(scenario_key, {**clean, "__system__": True}, source)
+
+
+triggers = TriggerManager(fire_trigger)
+
+
+async def _wire_triggers():
+    await triggers.refresh(config_loader.all_scenarios)
+
+
+async def refresh_triggers():
+    try:
+        await _wire_triggers()
+    except Exception:
+        logging.getLogger(__name__).exception("Trigger refresh failed after publication")
 
 
 def new_run_id() -> str:
