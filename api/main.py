@@ -108,10 +108,16 @@ async def lifespan(app: FastAPI):
         )
         db.commit()
     db.close()
-    yield
     from core.bus import stop_bus
+    from plugins.triggers.schedule import stop_scheduler
 
-    await stop_bus()
+    try:
+        await run_engine._wire_triggers()
+        yield
+    finally:
+        await run_engine.triggers.close()
+        stop_scheduler()
+        await stop_bus()
 
 
 app = FastAPI(title="Arachne", lifespan=lifespan)
@@ -622,7 +628,9 @@ async def admin_scenarios_import(
         if len(body) > MAX_BYTES:
             raise HTTPException(413, "YAML file is larger than 5 MiB")
     try:
-        return import_bundle(db, body.decode("utf-8-sig"), mode, user)
+        result = import_bundle(db, body.decode("utf-8-sig"), mode, user)
+        await run_engine.refresh_triggers()
+        return result
     except (ValueError, TypeError, yaml.YAMLError, RecursionError) as exc:
         db.rollback()
         raise HTTPException(400, str(exc)) from exc
@@ -793,6 +801,7 @@ async def admin_scenario_save(
                 )
         scenario_store.replace_acl(db, scenario.id, entries, commit=False)
         db.commit()
+        await run_engine.refresh_triggers()
     except (ValueError, TypeError, yaml.YAMLError) as exc:
         db.rollback()
         raise HTTPException(400, str(exc)) from exc
@@ -851,7 +860,7 @@ def admin_component_delete(
 
 
 @app.post("/admin/scenarios/{slug}/versions/{version_id}/restore")
-def admin_scenario_restore(
+async def admin_scenario_restore(
     slug: str,
     version_id: int,
     user=Depends(require_role("admin")),
@@ -869,6 +878,7 @@ def admin_scenario_restore(
         f"Restored from version {version.version}",
     )
     scenario_store.publish(db, scenario, restored)
+    await run_engine.refresh_triggers()
     return RedirectResponse(f"/admin/scenarios/{slug}/edit", status_code=303)
 
 
