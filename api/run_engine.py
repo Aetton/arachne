@@ -9,8 +9,11 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import uuid
 from collections import defaultdict
+
+from sqlalchemy import text
 
 from database import SessionLocal, Run, utcnow
 import config_loader
@@ -19,7 +22,6 @@ import managed_machines
 
 from core.registry import load_plugins
 from trigger_manager import TriggerManager
-import logging
 from integrations.brood_credentials import golden_credentials_ref
 from core import orchestrator, wire_codec
 from core.thread_client import cancel_step
@@ -88,10 +90,13 @@ def init():
     _initialized = True
 
 
-async def fire_trigger(scenario_key: str, params: dict, source: str) -> str:
+async def fire_trigger(scenario_key: str, params: dict, source: str, *, exclusive=False) -> str | None:
     # Only the engine supplies identity. Never trust hidden fields from YAML.
     clean = {k: v for k, v in params.items() if not k.startswith("__")}
-    return await fire_async(scenario_key, {**clean, "__system__": True}, source)
+    rid = await fire_async(scenario_key, {**clean, "__system__": True}, source, exclusive=exclusive)
+    if rid:
+        logging.getLogger(__name__).info("Started scenario=%s source=%s run=%s", scenario_key, source, rid)
+    return rid
 
 
 triggers = TriggerManager(fire_trigger)
@@ -112,9 +117,17 @@ def new_run_id() -> str:
     return str(uuid.uuid4())
 
 
-def _create_run(run_id: str, scenario_key: str, scenario: dict, params: dict, source: str = "manual") -> None:
+def _create_run(run_id: str, scenario_key: str, scenario: dict, params: dict, source: str = "manual",
+                *, exclusive=False) -> bool:
     db = SessionLocal()
     try:
+        # Serialize admission only, never the execution of a manual run.
+        if db.get_bind().dialect.name == "postgresql":
+            db.execute(text("SELECT pg_advisory_xact_lock(17421, hashtext(:key))"), {"key": scenario_key})
+        elif exclusive and db.get_bind().dialect.name == "sqlite":
+            db.execute(text("BEGIN IMMEDIATE"))
+        if exclusive and db.query(Run.id).filter_by(scenario=scenario_key, status="running").first():
+            return False
         stored = scenario_store.get_published(db, scenario_key)
         db.add(Run(id=run_id, user_id=params.get("__user_id__"), source=source,
                    scenario=scenario_key,
@@ -123,6 +136,7 @@ def _create_run(run_id: str, scenario_key: str, scenario: dict, params: dict, so
                    params={k: v for k, v in params.items() if not k.startswith("__")},
                    status="running"))
         db.commit()
+        return True
     finally:
         db.close()
 
@@ -242,10 +256,13 @@ def _step_state_sink(run_id: str, step: StepSpec | None) -> None:
         _active_steps[run_id] = step
 
 
-async def fire_async(scenario_key: str, params: dict, source: str = "manual") -> str:
-    scenario = _get_scenario(scenario_key)
+async def fire_async(scenario_key: str, params: dict, source: str = "manual",
+                     *, exclusive=False) -> str | None:
+    scenario = await asyncio.to_thread(_get_scenario, scenario_key)
     run_id = new_run_id()
-    await asyncio.to_thread(_create_run, run_id, scenario_key, scenario, params, source)
+    if not await asyncio.to_thread(_create_run, run_id, scenario_key, scenario, params, source,
+                                   exclusive=exclusive):
+        return None
     _init_runtime(run_id)
     _start_task(run_id, scenario_key, scenario, params)
     return run_id

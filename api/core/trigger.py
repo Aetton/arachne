@@ -5,8 +5,8 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from typing import Awaitable, Callable
 
-# fire(scenario_key: str, params: dict, source: str) -> str(run_id) or awaitable str
-FireFn = Callable[[str, dict, str], str | Awaitable[str]]
+# An exclusive launch returns None when the scenario is busy.
+FireFn = Callable[..., Awaitable[str | None]]
 
 
 class BaseTrigger(ABC):
