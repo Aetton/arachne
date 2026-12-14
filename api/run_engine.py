@@ -97,18 +97,24 @@ def _wire_triggers():
             if not trig_cls:
                 print(f"[run_engine] unknown trigger '{ttype}' on scenario '{key}'")
                 continue
-            trig_cls(fire_async).setup(key, tcfg)
+            trig_cls(fire_trigger).setup(key, tcfg)
+
+
+async def fire_trigger(scenario_key: str, params: dict, source: str) -> str:
+    # Only the engine supplies identity. Never trust hidden fields from YAML.
+    clean = {k: v for k, v in params.items() if not k.startswith("__")}
+    return await fire_async(scenario_key, {**clean, "__system__": True}, source)
 
 
 def new_run_id() -> str:
     return str(uuid.uuid4())
 
 
-def _create_run(run_id: str, scenario_key: str, scenario: dict, params: dict) -> None:
+def _create_run(run_id: str, scenario_key: str, scenario: dict, params: dict, source: str = "manual") -> None:
     db = SessionLocal()
     try:
         stored = scenario_store.get_published(db, scenario_key)
-        db.add(Run(id=run_id, user_id=params.get("__user_id__", 0),
+        db.add(Run(id=run_id, user_id=params.get("__user_id__"), source=source,
                    scenario=scenario_key,
                    scenario_version_id=stored[1].id if stored else None,
                    scenario_snapshot=scenario,
@@ -237,7 +243,7 @@ def _step_state_sink(run_id: str, step: StepSpec | None) -> None:
 async def fire_async(scenario_key: str, params: dict, source: str = "manual") -> str:
     scenario = _get_scenario(scenario_key)
     run_id = new_run_id()
-    await asyncio.to_thread(_create_run, run_id, scenario_key, scenario, params)
+    await asyncio.to_thread(_create_run, run_id, scenario_key, scenario, params, source)
     _init_runtime(run_id)
     _start_task(run_id, scenario_key, scenario, params)
     return run_id
@@ -246,7 +252,7 @@ async def fire_async(scenario_key: str, params: dict, source: str = "manual") ->
 def fire(scenario_key: str, params: dict, source: str = "manual") -> str:
     scenario = _get_scenario(scenario_key)
     run_id = new_run_id()
-    _create_run(run_id, scenario_key, scenario, params)
+    _create_run(run_id, scenario_key, scenario, params, source)
     _init_runtime(run_id)
     _start_task(run_id, scenario_key, scenario, params)
     return run_id
@@ -302,6 +308,7 @@ async def _execute(run_id: str, scenario_key: str, scenario: dict, params: dict)
             clean,
             _log_sink,
             user_id=user_id,
+            system_run=user_id is None and params.get("__system__") is True,
             artifact_sink=lambda rid, sid, artifact: _artifact_sink(
                 rid, user_id, sid, artifact
             ),

@@ -23,9 +23,9 @@ class ChainTrigger(BaseTrigger):
         if not after:
             return
 
-        def _on_complete(payload: dict):
+        async def _on_complete(payload: dict):
             if payload.get("scenario") == after and payload.get("status") == on:
                 # fire downstream scenario with empty params (defaults apply)
-                self.fire(scenario_key, {}, source=f"chain:{after}")
+                await self.fire(scenario_key, {}, source=f"chain:{after}")
 
         events.subscribe(events.RUN_COMPLETED, _on_complete)

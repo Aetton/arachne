@@ -390,7 +390,7 @@ async def run_restart(
 def runs_history(
     request: Request, user=Depends(get_current_user), db: Session = Depends(get_db)
 ):
-    q = db.query(Run).options(load_only(Run.id, Run.user_id, Run.scenario, Run.status, Run.params, Run.created_at))
+    q = db.query(Run).options(load_only(Run.id, Run.user_id, Run.source, Run.scenario, Run.status, Run.params, Run.created_at))
     if "admin" not in (user.roles or []):
         q = q.filter(Run.user_id == user.id)
     runs = q.order_by(Run.created_at.desc()).limit(15).all()
@@ -402,6 +402,7 @@ def runs_history(
                 "id": r.id,
                 "status": r.status,
                 "params": r.params or {},
+                "source": r.source,
                 "scenario_label": labels.get(r.scenario, r.scenario),
                 "when": _fmt_when(r.created_at),
             }
