@@ -76,7 +76,8 @@ async def run_scenario(run_id: str, scenario_key: str, scenario: dict,
                        artifact_sink: ArtifactSink | None = None,
                        output_sink: OutputSink | None = None,
                        step_state_sink: StepStateSink | None = None,
-                       brood_credentials_resolver: Callable[[dict], str] | None = None) -> RunStatus:
+                       brood_credentials_resolver: Callable[[dict], str] | None = None,
+                       system_run: bool = False) -> RunStatus:
     ctx = RunContext(params, user_id=user_id)
     steps = parse_steps(scenario)
 
@@ -104,7 +105,7 @@ async def run_scenario(run_id: str, scenario_key: str, scenario: dict,
                 step.spider,
                 step_dict,
                 _on_log,
-                context={"user_id": ctx.user_id},
+                context={"user_id": ctx.user_id, **({"system_run": True} if system_run else {})},
             )
         finally:
             if step_state_sink:

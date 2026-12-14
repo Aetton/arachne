@@ -28,7 +28,7 @@
       <span class="run-row-main">
         <span class="run-row-title block">{{ r.scenario_label }}</span>
         <span class="run-row-meta block">
-          {% for k, v in r.params.items() %}{{ k }}={{ v }}{% if not loop.last %} · {% endif %}{% endfor %}
+          {{ r.source }}{% if r.params %} · {% endif %}{% for k, v in r.params.items() %}{{ k }}={{ v }}{% if not loop.last %} · {% endif %}{% endfor %}
         </span>
       </span>
       <span class="run-row-side">
@@ -57,7 +57,7 @@
       <span class="run-row-main">
         <span class="run-row-title block">{{ r.scenario_label }}</span>
         <span class="run-row-meta block">
-          {% for k, v in r.params.items() %}{{ k }}={{ v }}{% if not loop.last %} · {% endif %}{% endfor %}
+          {{ r.source }}{% if r.params %} · {% endif %}{% for k, v in r.params.items() %}{{ k }}={{ v }}{% if not loop.last %} · {% endif %}{% endfor %}
         </span>
       </span>
       <span class="run-row-side">

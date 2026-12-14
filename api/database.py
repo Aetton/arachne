@@ -171,6 +171,7 @@ class Run(Base):
     scenario_version_id = Column(
         Integer, ForeignKey("scenario_versions.id"), nullable=True,
     )
+    source = Column(Text, nullable=False, default="manual", server_default="unknown")
     scenario_snapshot = Column(JSON, nullable=True)
     params = Column(JSON, default=dict)
     status = Column(String(16), default="running")   # running|success|failed|cancelled

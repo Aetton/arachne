@@ -39,11 +39,15 @@ class ScenarioSpider(CommandSpider):
             raise ValueError("scenario spider with.params must be a mapping")
 
         user_id = (ctx or {}).get("user_id")
-        if not isinstance(user_id, int) or user_id <= 0:
+        system = user_id is None and (ctx or {}).get("system_run") is True
+        if not system and (type(user_id) is not int or user_id <= 0):
             raise ValueError("scenario spider requires a valid parent run owner")
 
-        child_params = dict(params)
-        child_params["__user_id__"] = user_id
+        child_params = {k: v for k, v in params.items() if not k.startswith("__")}
+        if system:
+            child_params["__system__"] = True
+        else:
+            child_params["__user_id__"] = user_id
 
         ext = f"scenario:{step.id}:{id(step):x}"
         self._runs[ext] = {
