@@ -93,3 +93,13 @@ def test_journal_live_rail_preserves_all_server_filters_and_pagination():
     assert 'hx-get="/runs/history"' in html
     assert 'id="workspace"' in html
     assert '/journal?page=1' in html and '/journal?page=3' in html
+
+
+def load_tests(loader, tests, pattern):
+    """Expose the standalone rendering checks to the CI unittest runner."""
+    from unittest import FunctionTestCase
+
+    for name, check in sorted(globals().items()):
+        if name.startswith("test_") and callable(check):
+            tests.addTest(FunctionTestCase(check))
+    return tests

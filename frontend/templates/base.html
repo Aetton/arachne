@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="/static/vendor/codemirror-nord.css">
   <link rel="stylesheet" href="/static/css/themes.css">
   <link rel="stylesheet" href="/static/css/monospace.css?v=2">
-  <link rel="stylesheet" href="/static/css/arachne.css?v=9">
+  <link rel="stylesheet" href="/static/css/arachne.css?v=10">
   <link rel="stylesheet" href="/static/css/typography.css?v=1">
   <link rel="stylesheet" href="/static/css/organic-web.css?v=1">
   <link rel="stylesheet" href="/static/css/log-viewer.css?v=2">
@@ -30,6 +30,7 @@
       <div class="app-nav-links">
         <a href="/" class="nav-link" {% if request.url.path == "/" %}aria-current="page"{% endif %}>Паутина</a>
         <a href="/journal" class="nav-link" {% if request.url.path.startswith("/journal") %}aria-current="page"{% endif %}>Журнал запусков</a>
+        <a href="/parameters" class="nav-link" title="Параметры запуска">Параметры</a>
         <a href="/wiki/" class="nav-link">Документация</a>
         {% if "admin" in (user.roles or []) %}
         <details class="nav-control">
@@ -64,6 +65,6 @@
   <script src="/static/js/log-group-hydrator.js?v=2"></script>
   <script src="/static/js/scenario-dsl-metadata.js?v=5"></script>
   <script src="/static/js/branch-picker.js?v=2"></script>
-  <script src="/static/js/advanced-params.js?v=1"></script>
+  <script src="/static/js/advanced-params.js?v=2"></script>
 </body>
 </html>

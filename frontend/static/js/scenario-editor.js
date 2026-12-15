@@ -9,7 +9,7 @@
 
     var ROOT_KEYS = ["label: ", "component: ", "icon: \"ti-\"", "accent: ", "triggers:\n  - type: manual", "params:\n  - name: ", "steps:\n  - id: "];
     var STEP_KEYS = ["id: ", "spider: ", "action: ", "kind: ", "with: {}", "needs: []"];
-    var PARAM_KEYS = ["name: ", "label: ", "type: ", "required: true", "default: ", "options: []", "group: basic", "group: advanced"];
+    var PARAM_KEYS = ["name: ", "label: ", "type: ", "required: true", "default: ", "default_key: ", "tab: ", "options: []", "group: basic", "group: advanced"];
     function dslMetadata() {
       return window.arachneDslCatalog ? window.arachneDslCatalog.get() : {};
     }
@@ -218,6 +218,12 @@
             return;
           }
           if (param.group !== undefined && ["basic", "advanced"].indexOf(param.group) < 0) addError(errors, "Param group must be basic or advanced.", line);
+          if (param.tab !== undefined && (param.group !== "advanced" || typeof param.tab !== "string" ||
+              !param.tab.trim() || param.tab !== param.tab.trim() || Array.from(param.tab).length > 64))
+            addError(errors, "tab requires group: advanced and a title of 1–64 characters.", line);
+          if (param.default_key !== undefined && (typeof param.default_key !== "string" ||
+              !/^[a-zA-Z][a-zA-Z0-9._-]{0,95}$/.test(param.default_key)))
+            addError(errors, "Invalid default_key.", line);
           if (!param.name) addError(errors, "Param " + (index + 1) + " is missing: name", line);
           if (!param.type) addError(errors, "Param " + (index + 1) + " is missing: type", line);
           if (param.type && (dslMetadata().param_types || []).length && dslMetadata().param_types.indexOf(param.type) < 0) addError(errors, "Unknown param type: " + param.type, line);

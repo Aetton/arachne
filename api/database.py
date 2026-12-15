@@ -211,3 +211,18 @@ def init_db():
     if DATABASE_URL.startswith("sqlite"):
         os.makedirs("./data", exist_ok=True)
     Base.metadata.create_all(bind=engine)
+
+
+class ParameterDefault(Base):
+    __tablename__ = "parameter_defaults"
+
+    key = Column(String(96), primary_key=True)
+    value = Column(String(1024), nullable=False)
+
+
+class UserParameterDefault(Base):
+    __tablename__ = "user_parameter_defaults"
+
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    key = Column(String(96), ForeignKey("parameter_defaults.key", ondelete="CASCADE"), primary_key=True)
+    value = Column(String(1024), nullable=False)

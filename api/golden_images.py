@@ -15,7 +15,7 @@ from database import Base, SessionLocal, engine
 
 
 _SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{0,63}$")
-DEFAULT_OS_TAGS = ("redos8", "redos7", "windows")
+DEFAULT_OS_TAGS = ("redos8", "redos7", "windows", "astra-1.8")
 _OS_TAG_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{0,31}$")
 
 
