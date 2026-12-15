@@ -57,6 +57,7 @@ from scenario_layout import apply_layout
 from editor_metadata import scenario_dsl_metadata
 from golden_images import list_profiles
 from web import render
+from routes import parameter_defaults
 from routes import (
     ansible_settings_admin,
     editor_metadata,
@@ -284,6 +285,7 @@ def scenario_form(
     s = config_loader.get_scenario(key)
     if not s:
         raise HTTPException(404, "Unknown scenario")
+    s = parameter_defaults.resolve(db, user.id, s)
     return render(request, "scenario_form.html", user=user, key=key, s=s)
 
 
@@ -301,6 +303,7 @@ async def scenario_run(
     if not s:
         raise HTTPException(404, "Unknown scenario")
 
+    s = parameter_defaults.resolve(db, user.id, s)
     form = await request.form()
     params = {}
     for p in s.get("params", []):
@@ -965,6 +968,7 @@ async def admin_team_save(
     return RedirectResponse("/admin/rbac", status_code=303)
 
 # Full journal is separate from the compact dashboard history fragment.
+app.include_router(parameter_defaults.router)
 app.include_router(create_journal_router(render, _require_run_access))
 
 

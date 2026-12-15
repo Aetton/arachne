@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Параметры запуска · Arachne{% endblock %}
+{% block content %}
+<div class="max-w-5xl mx-auto grid gap-5">
+  <header>
+    <h1 class="text-xl font-semibold">Параметры запуска</h1>
+    <p class="muted text-sm">Личное значение заменяет общее только в ваших формах запуска. Сброс вернёт текущее общее значение.</p>
+    <p class="muted text-xs">Общие значения видны всем пользователям. Не храните здесь пароли и токены.</p>
+  </header>
+  {% if request.query_params.get('saved') %}<p role="status" class="settings-notice">Изменения сохранены. Откройте форму запуска заново.</p>{% endif %}
+  {% set admin = 'admin' in (user.roles or []) %}
+  {% if admin %}
+  <form class="parameter-row" method="post" action="/parameters/global">
+    <label>Новый ключ<input required name="key" maxlength="96" pattern="[A-Za-z][A-Za-z0-9._\-]{0,95}" placeholder="package.version"></label>
+    <label>Общее значение<input required name="value" maxlength="1024" placeholder="1.2.3"></label>
+    <button class="btn" name="action" value="create">Добавить</button>
+  </form>
+  <p class="muted text-xs">Для привязки укажите в YAML параметра <code>default_key: package.version</code>. Для флажков используйте true или false.</p>
+  {% endif %}
+  {% for row in rows %}
+  <section class="settings-section">
+    <h2 class="font-semibold break-all">{{ row.key }}</h2>
+    <div class="thread-fields">
+      {% if admin %}
+      <form class="parameter-row" method="post" action="/parameters/global">
+        <input type="hidden" name="key" value="{{ row.key }}">
+        <label>Общее значение<input name="value" maxlength="1024" required value="{{ row.value }}"></label>
+        <button class="btn-ghost" name="action" value="update">Обновить</button>
+      </form>
+      {% else %}<p class="muted break-all">Общее значение · {{ row.value }}</p>{% endif %}
+      <form class="parameter-row" method="post" action="/parameters/personal">
+        <input type="hidden" name="key" value="{{ row.key }}">
+        <label>Моё значение<input name="value" maxlength="1024" required value="{{ mine.get(row.key, '') }}" placeholder="{{ row.value }}"></label>
+        <button class="btn" name="action" value="save">Сохранить</button>
+        {% if row.key in mine %}<button class="btn-ghost" name="action" value="reset" formnovalidate>Сбросить</button>{% endif %}
+      </form>
+    </div>
+    {% if admin %}
+    <details class="muted text-xs mt-3"><summary>Удалить ключ</summary>
+      <form method="post" action="/parameters/global" class="parameter-row">
+        <input type="hidden" name="key" value="{{ row.key }}">
+        Это удалит и личные значения всех пользователей.
+        <button class="btn-ghost" name="action" value="delete">Подтвердить удаление</button>
+      </form>
+    </details>
+    {% endif %}
+  </section>
+  {% else %}<p class="muted">Общих параметров пока нет.</p>{% endfor %}
+</div>
+{% endblock %}

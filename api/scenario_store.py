@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 import os
+import re
 
 import yaml
 from sqlalchemy import func
@@ -13,6 +14,7 @@ from database import Component, Scenario, ScenarioACL, ScenarioVersion
 from group_tree import validate_parents
 
 
+DEFAULT_KEY = re.compile(r"[a-zA-Z][a-zA-Z0-9._-]{0,95}")
 _FAMILIES = {"weave", "brood", "command"}
 
 
@@ -36,6 +38,15 @@ def validate_definition(definition: dict) -> None:
     for param in params:
         if not isinstance(param, dict):
             raise ValueError("each param must be a mapping")
+        if "default_key" in param and (
+            not isinstance(param["default_key"], str) or not DEFAULT_KEY.fullmatch(param["default_key"])
+        ):
+            raise ValueError("Invalid default_key")
+        if "tab" in param:
+            tab = param["tab"]
+            if (param.get("group") != "advanced" or not isinstance(tab, str)
+                    or not 1 <= len(tab) <= 64 or tab.strip() != tab or not tab.isprintable()):
+                raise ValueError("tab requires group: advanced and a title of 1–64 characters")
         if param.get("group", "basic") not in ("basic", "advanced"):
             raise ValueError("param group must be one of: basic, advanced")
     ids: set[str] = set()

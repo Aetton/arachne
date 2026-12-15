@@ -8,6 +8,11 @@ branch_labels = depends_on = None
 
 
 def upgrade():
+    # The initial migration creates the current ORM schema on fresh installs.
+    if not op.get_context().as_sql and any(
+        c["name"] == "source" for c in sa.inspect(op.get_bind()).get_columns("runs")
+    ):
+        return
     op.add_column("runs", sa.Column("source", sa.Text(), nullable=False, server_default="unknown"))
 
 

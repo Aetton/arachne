@@ -44,6 +44,8 @@ class GoldenTagTests(unittest.TestCase):
         self.assertIn("astra", tags)
         self.assertIn("redos8", tags)
         self.assertIn("windows", tags)
+        self.assertIn("astra-1.8", tags)
+        self.assertFalse(golden_images.is_windows_os("astra-1.8"))
 
     def test_transport_family(self):
         self.assertTrue(golden_images.is_windows_os("windows-server-2022"))

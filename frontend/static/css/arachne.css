@@ -546,3 +546,11 @@ body::before {
 .advanced-params > .thread-fields { padding: 0 1rem 1rem; }
 /* Explicitly hide grid children when closed, regardless of UA details styles. */
 .advanced-params:not([open]) > :not(summary) { display: none !important; }
+
+.parameter-row, .parameter-tabs { display:flex; flex-wrap:wrap; align-items:end; gap:.65rem; }
+.parameter-row label { display:grid; gap:.35rem; flex:1 1 10rem; min-width:0; font-size:.84rem; }
+.parameter-row input { min-width:0; width:100%; }
+.parameter-tabs { padding:0 1rem 1rem; }
+.parameter-tabs button { white-space:normal; overflow-wrap:anywhere; }
+.parameter-tabs [aria-selected="true"] { background:var(--surface2); box-shadow:inset 0 -2px currentColor; }
+.advanced-params > [role="tabpanel"][hidden] { display:none !important; }

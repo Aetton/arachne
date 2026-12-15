@@ -46,3 +46,27 @@ test('advanced grid is hidden when closed, toggles by summary, and reveals on in
   assert.equal(visible(), 'grid');
   dom.window.close();
 });
+
+test('named tabs preserve values and reveal the first invalid panel', () => {
+  const dom = new JSDOM('<main></main>', {runScripts: 'outside-only'});
+  const {document, FormData, KeyboardEvent} = dom.window;
+  dom.window.eval(fs.readFileSync(path.join(__dirname, '../frontend/static/js/advanced-params.js'), 'utf8'));
+  document.querySelector('main').innerHTML = `<form><details data-advanced-params open>
+    <summary>Advanced</summary>
+    <button type="button" role="tab" id="a" aria-controls="one">A</button>
+    <button type="button" role="tab" id="b" aria-controls="two">B</button>
+    <div role="tabpanel" id="one" aria-labelledby="a"><input name="x" required value="1"></div>
+    <div role="tabpanel" id="two" aria-labelledby="b" hidden><input name="y" required value="2"></div>
+  </details></form>`;
+  const form = document.querySelector('form');
+  document.querySelector('#b').click();
+  assert.equal(document.querySelector('#one').hidden, true);
+  assert.deepEqual([...new FormData(form)], [['x','1'],['y','2']]);
+  document.querySelector('#b').dispatchEvent(new KeyboardEvent('keydown', {key:'ArrowRight', bubbles:true}));
+  assert.equal(document.activeElement.id, 'a');
+  document.querySelector('#b').click();
+  form.elements.x.value = form.elements.y.value = '';
+  assert.equal(form.checkValidity(), false);
+  assert.equal(document.querySelector('#one').hidden, false);
+  dom.window.close();
+});

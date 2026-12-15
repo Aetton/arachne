@@ -93,10 +93,15 @@
         {% endif %}
       </div>
     {% endmacro %}
-    {% set groups = namespace(basic=[], advanced=[], source_error=false) %}
+    {% set groups = namespace(basic=[], advanced=[], tabs={}, active=none, source_error=false) %}
     {% for p in s.params %}
       {% if p.group == 'advanced' %}
         {% set groups.advanced = groups.advanced + [p] %}
+        {% set title = p.tab or 'Общие' %}
+        {% set _ = groups.tabs.setdefault(title, []).append(p) %}
+        {% if groups.active is none or (p.source_error and not groups.source_error) %}
+          {% set groups.active = title %}
+        {% endif %}
         {% if p.source_error %}{% set groups.source_error = true %}{% endif %}
       {% else %}
         {% set groups.basic = groups.basic + [p] %}
@@ -114,9 +119,22 @@
         <i class="ti ti-chevron-down advanced-params-chevron" aria-hidden="true"></i>
       </summary>
       <p class="muted advanced-params-hint">При обычном запуске можно оставить значения по умолчанию.</p>
-      <div class="thread-fields">
-        {% for p in groups.advanced %}{{ render_param(p) }}{% endfor %}
+      {% if groups.tabs|length > 1 %}
+      <div class="parameter-tabs" role="tablist" aria-label="Дополнительные настройки">
+        {% for title, fields in groups.tabs.items() %}
+        <button type="button" class="btn-ghost" role="tab" id="advanced-tab-{{ loop.index }}"
+                aria-controls="advanced-panel-{{ loop.index }}"
+                aria-selected="{{ 'true' if title == groups.active else 'false' }}"
+                tabindex="{{ 0 if title == groups.active else -1 }}">{{ title }} · {{ fields|length }}</button>
+        {% endfor %}
       </div>
+      {% elif groups.advanced[0].tab %}<h4 class="advanced-params-hint">{{ groups.active }}</h4>{% endif %}
+      {% for title, fields in groups.tabs.items() %}
+      <div class="thread-fields" {% if groups.tabs|length > 1 %}role="tabpanel" id="advanced-panel-{{ loop.index }}"
+           aria-labelledby="advanced-tab-{{ loop.index }}"{% if title != groups.active %} hidden{% endif %}{% endif %}>
+        {% for p in fields %}{{ render_param(p) }}{% endfor %}
+      </div>
+      {% endfor %}
     </details>
     {% endif %}
     <div class="thread-form-actions">

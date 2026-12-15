@@ -242,7 +242,7 @@
           <div class="golden-os-combobox" id="golden-os-combobox">
             <input id="golden-os" name="os" type="text" required
                    maxlength="32" pattern="[a-zA-Z0-9][a-zA-Z0-9._-]{0,31}"
-                   placeholder="redos8, astra, ubuntu…" autocomplete="off"
+                   placeholder="redos8, astra-1.8, ubuntu…" autocomplete="off"
                    role="combobox" aria-autocomplete="list" aria-expanded="false"
                    aria-controls="golden-os-options" aria-haspopup="listbox"
                    onclick="filterGoldenOsOptions(true)" oninput="filterGoldenOsOptions(true)"
@@ -254,7 +254,7 @@
               {% for tag in os_tags %}
               <button type="button" class="golden-os-option" role="option"
                       id="golden-os-option-{{ loop.index }}" data-value="{{ tag }}"
-                      aria-selected="false" onclick="chooseGoldenOs(this.dataset.value)">{{ tag }}</button>
+                      aria-selected="false" onclick="chooseGoldenOs(this.dataset.value)">{{ 'Astra 1.8' if tag == 'astra-1.8' else tag }}</button>
               {% endfor %}
               <div id="golden-os-empty" class="golden-os-empty" hidden>Новый тег будет сохранён вместе с профилем</div>
             </div>
@@ -310,7 +310,7 @@
     const value = document.getElementById('golden-os').value.trim().toLowerCase();
     let visible = 0;
     document.querySelectorAll('.golden-os-option').forEach(option => {
-      const matches = option.dataset.value.toLowerCase().includes(value);
+      const matches = option.dataset.value.toLowerCase().includes(value) || option.textContent.toLowerCase().includes(value);
       option.hidden = !matches;
       option.setAttribute('aria-selected', String(matches && option.dataset.value.toLowerCase() === value));
       if (matches) visible++;
